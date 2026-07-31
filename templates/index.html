@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Customer Churn Prediction Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+      margin: 0;
+      padding: 0 0 60px 0;
+    }
+    header {
+      background: #23395d;
+      color: white;
+      padding: 24px 32px;
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; color: #cdd6e3; font-size: 14px; }
+    .container {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card h2 { margin-top: 0; font-size: 17px; color: #23395d; }
+    .metric-row { display: flex; gap: 20px; flex-wrap: wrap; }
+    .metric {
+      background: #eef2f7;
+      border-radius: 6px;
+      padding: 12px 18px;
+      min-width: 140px;
+    }
+    .metric .value { font-size: 24px; font-weight: 700; color: #23395d; }
+    .metric .label { font-size: 12px; color: #667; text-transform: uppercase; letter-spacing: .04em; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    input[type=text], input[type=number], select, input[type=file] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd3dc;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 14px;
+      background: #23395d;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #1a2b46; }
+    .error { color: #b3261e; background: #fdecea; padding: 8px 12px; border-radius: 5px; font-size: 14px; }
+    .success-box {
+      background: #eaf6ea;
+      border: 1px solid #b6ddb6;
+      padding: 14px 18px;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    .success-box.churn-yes { background: #fdecea; border-color: #f2c1bd; }
+    table.result-table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    table.result-table th, table.result-table td {
+      border-bottom: 1px solid #e3e7ec;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    table.result-table th { background: #eef2f7; }
+    .table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+    .chart-img { max-width: 100%; border-radius: 6px; margin-top: 10px; }
+    .two-col { display: flex; gap: 24px; flex-wrap: wrap; }
+    .two-col > div { flex: 1; min-width: 260px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Customer Churn Prediction Dashboard</h1>
+    <p>ML Intern Mini Project &mdash; local, no login required</p>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <h2>Model Snapshot</h2>
+      <div class="metric-row">
+        <div class="metric">
+          <div class="value">{{ "%.1f"|format(accuracy * 100) }}%</div>
+          <div class="label">Test accuracy</div>
+        </div>
+        <div class="metric">
+          <div class="value">{{ n_train }}</div>
+          <div class="label">Training rows</div>
+        </div>
+        <div class="metric">
+          <div class="value">{{ n_test }}</div>
+          <div class="label">Test rows</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Batch Prediction (upload CSV)</h2>
+        <form action="/predict_batch" method="post" enctype="multipart/form-data" id="batch-form">
+          <label>Data source</label>
+          <div style="display:flex; gap:16px; margin-bottom:6px;">
+            <label style="font-weight:400; display:flex; align-items:center; gap:6px; margin:0;">
+              <input type="radio" name="data_source" value="upload" checked
+                     onchange="document.getElementById('csv_file').disabled=false;">
+              Upload my own CSV
+            </label>
+            <label style="font-weight:400; display:flex; align-items:center; gap:6px; margin:0;">
+              <input type="radio" name="data_source" value="sample"
+                     onchange="document.getElementById('csv_file').disabled=true;">
+              Use built-in sample dataset
+            </label>
+          </div>
+
+          <label for="csv_file">Customer CSV file</label>
+          <input type="file" id="csv_file" name="csv_file" accept=".csv">
+          <p style="font-size:12px;color:#667;">
+            Required columns: age, tenure_months, monthly_charges, contract_type.
+            Choosing "built-in sample dataset" ignores the file field and runs
+            predictions on <code>data/dataset.csv</code> instead.
+          </p>
+          <button type="submit">Run Predictions</button>
+        </form>
+        {% if batch_error %}
+          <p class="error">{{ batch_error }}</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Single Customer Prediction</h2>
+        <form action="/predict_single" method="post">
+          <label for="age">Age</label>
+          <input type="number" id="age" name="age" min="18" max="100"
+                 value="{{ form_values.age if form_values else 35 }}" required>
+
+          <label for="tenure_months">Tenure (months)</label>
+          <input type="number" id="tenure_months" name="tenure_months" min="0" max="120"
+                 value="{{ form_values.tenure_months if form_values else 12 }}" required>
+
+          <label for="monthly_charges">Monthly Charges ($)</label>
+          <input type="number" step="0.01" id="monthly_charges" name="monthly_charges"
+                 value="{{ form_values.monthly_charges if form_values else 65.0 }}" required>
+
+          <label for="contract_type">Contract Type</label>
+          <select id="contract_type" name="contract_type">
+            {% for c in contract_options %}
+              <option value="{{ c }}"
+                {% if form_values and form_values.contract_type == c %}selected{% endif %}>
+                {{ c }}
+              </option>
+            {% endfor %}
+          </select>
+
+          <button type="submit">Predict</button>
+        </form>
+        {% if single_error %}
+          <p class="error">{{ single_error }}</p>
+        {% endif %}
+        {% if single_result %}
+          <div class="success-box {{ 'churn-yes' if single_result.label == 'Yes' else '' }}" style="margin-top:14px;">
+            Predicted churn: <strong>{{ single_result.label }}</strong>
+            &nbsp;({{ single_result.probability }}% probability)
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if table_html or chart_b64 %}
+    <div class="card">
+      <h2>Batch Prediction Results</h2>
+      {% if chart_b64 %}
+        <img class="chart-img" src="data:image/png;base64,{{ chart_b64 }}" alt="Churn count chart">
+      {% endif %}
+      {% if table_html %}
+        <div class="table-wrap">
+          {{ table_html | safe }}
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</body>
+</html>

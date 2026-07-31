@@ -1,0 +1,50 @@
+{
+  "accuracy": 0.7,
+  "classification_report": {
+    "No": {
+      "precision": 0.723404255319149,
+      "recall": 0.9444444444444444,
+      "f1-score": 0.8192771084337349,
+      "support": 144.0
+    },
+    "Yes": {
+      "precision": 0.3333333333333333,
+      "recall": 0.07142857142857142,
+      "f1-score": 0.11764705882352941,
+      "support": 56.0
+    },
+    "accuracy": 0.7,
+    "macro avg": {
+      "precision": 0.5283687943262412,
+      "recall": 0.5079365079365079,
+      "f1-score": 0.4684620836286322,
+      "support": 200.0
+    },
+    "weighted avg": {
+      "precision": 0.6141843971631207,
+      "recall": 0.7,
+      "f1-score": 0.6228206945428774,
+      "support": 200.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      136,
+      8
+    ],
+    [
+      52,
+      4
+    ]
+  ],
+  "numeric_features": [
+    "age",
+    "tenure_months",
+    "monthly_charges"
+  ],
+  "categorical_features": [
+    "contract_type"
+  ],
+  "n_train": 800,
+  "n_test": 200
+}
